@@ -1,0 +1,46 @@
+{
+  "name": "vid2slide",
+  "version": "1.0.0",
+  "description": "AI Powered Video to Slide Converter",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "dependencies": {
+    "python-shell": "^5.0.0"
+  },
+  "devDependencies": {
+    "electron": "^28.3.3",
+    "electron-builder": "^24.0.0"
+  },
+  "build": {
+    "appId": "com.vid2slide.app",
+    "productName": "Vid2Slide",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "**/*",
+      ".venv/**/*"
+    ],
+    "asarUnpack": [
+      ".venv/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon3.jpeg"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Vid2Slide",
+      "artifactName": "Vid2Slide-Setup.${ext}"
+    }
+  }
+}

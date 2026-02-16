@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Vid2Slide</title>
+    <meta charset="UTF-8">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-app-region: drag;
+        }
+
+        .no-drag {
+            -webkit-app-region: no-drag;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1a1a20;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #333340;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #7c3aed;
+        }
+
+        /* Glass Effect */
+        .glass-panel {
+            background: rgba(30, 30, 35, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .dragging {
+            border-color: #7c3aed;
+            background-color: rgba(124, 58, 237, 0.1);
+        }
+
+        /* Transitions */
+        .fade-enter {
+            opacity: 0;
+            transform: scale(0.95);
+        }
+
+        .fade-enter-active {
+            opacity: 1;
+            transform: scale(1);
+            transition: opacity 200ms, transform 200ms;
+        }
+
+        .fade-exit {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .fade-exit-active {
+            opacity: 0;
+            transform: scale(0.95);
+            transition: opacity 200ms, transform 200ms;
+        }
+    </style>
+</head>
+
+<body class="bg-[#0f0f13] text-gray-200 h-screen flex flex-col overflow-hidden select-none">
+
+    <!-- Title Bar -->
+    <div class="h-10 flex justify-between items-center px-4 bg-[#16161c] border-b border-white/5 shrink-0 z-50">
+        <div class="flex items-center gap-2 text-sm font-semibold text-gray-400">
+            <img src="assets/icon3.jpeg" class="w-6 h-6 rounded-md object-cover"> Vid2Slide
+        </div>
+        <div class="flex gap-2 no-drag">
+            <button id="btnInfo" class="p-1 text-gray-400 hover:text-violet-400 transition" title="About">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </button>
+            <button id="btnMin" class="p-1 hover:text-white transition">_</button>
+            <button id="btnClose" class="p-1 hover:text-red-400 transition">✕</button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col p-8 gap-6 overflow-hidden relative">
+
+        <!-- Top Section (Drop Zone & Status) - Collapsible -->
+        <div id="topSection"
+            class="flex flex-col gap-6 transition-all duration-500 ease-in-out overflow-hidden max-h-[500px] opacity-100">
+
+            <!-- Drop Zone -->
+            <div id="dropZone"
+                class="no-drag group relative h-40 rounded-3xl border-2 border-dashed border-gray-700 hover:border-violet-500 bg-[#131318] transition-all duration-300 flex flex-col items-center justify-center cursor-pointer">
+                <div class="p-3 rounded-full bg-gray-800/50 group-hover:bg-violet-500/20 transition-colors mb-3">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                        class="h-8 w-8 text-gray-500 group-hover:text-violet-400 transition-colors" fill="none"
+                        viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                    </svg>
+                </div>
+                <h3 id="dropText" class="text-lg font-medium text-gray-300 group-hover:text-white transition-colors">
+                    Drop Video Here</h3>
+                <input type="file" id="fileInput" class="hidden" accept=".mp4,.mkv,.avi,.mov">
+            </div>
+
+            <!-- Controls Panel -->
+            <div class="no-drag glass-panel rounded-2xl p-5 shrink-0">
+                <div class="flex justify-between mb-2">
+                    <span id="statusText" class="text-sm font-medium text-gray-400">Waiting for media...</span>
+                    <span id="percentText" class="text-sm font-bold text-violet-400">0%</span>
+                </div>
+                <div class="h-2 bg-gray-800 rounded-full overflow-hidden mb-6">
+                    <div id="progressBar"
+                        class="h-full bg-gradient-to-r from-violet-600 to-teal-400 w-0 transition-all duration-300">
+                    </div>
+                </div>
+
+                <div class="flex gap-4">
+                    <button id="btnExtract" disabled
+                        class="flex-1 h-12 rounded-xl font-semibold bg-violet-600 text-white opacity-50 cursor-not-allowed transition-all shadow-lg shadow-violet-900/20 hover:bg-violet-500">
+                        Start Extraction
+                    </button>
+                    <button id="btnPdf"
+                        class="hidden w-40 h-12 rounded-xl font-semibold bg-teal-600 text-white transition-all shadow-lg shadow-teal-900/20 hover:bg-teal-500 flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                            </path>
+                        </svg>
+                        Save PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gallery Section (Expandable) -->
+        <div id="galleryContainer"
+            class="flex-1 glass-panel rounded-2xl p-1 overflow-hidden flex flex-col transition-all duration-500">
+            <div class="px-5 py-3 border-b border-white/5 flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <h4 class="text-sm font-semibold text-gray-400">Slides</h4>
+                    <span id="slideCount" class="text-xs px-2 py-1 rounded bg-gray-800 text-gray-400">0</span>
+                </div>
+
+                <!-- Expand/Collapse Button -->
+                <button id="btnExpand"
+                    class="no-drag p-2 rounded-lg hover:bg-gray-700 text-gray-400 hover:text-white transition-colors"
+                    title="Expand Gallery">
+                    <svg id="iconExpand" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4">
+                        </path>
+                    </svg>
+                    <svg id="iconCollapse" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
+                        </path>
+                    </svg>
+                </button>
+            </div>
+            <div id="gallery" class="no-drag flex-1 overflow-y-auto p-4 grid grid-cols-3 gap-4 content-start">
+                <!-- Slides injected here -->
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Lightbox Modal -->
+    <div id="lightbox"
+        class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-sm flex items-center justify-center opacity-0 transition-opacity duration-300 no-drag">
+        <button id="btnCloseLightbox"
+            class="absolute top-6 right-6 p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-full transition-colors z-50">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+        </button>
+
+        <img id="lightboxImg" src=""
+            class="max-h-[90vh] max-w-[90vw] object-contain rounded-lg shadow-2xl transform scale-95 transition-transform duration-300">
+
+        <div
+            class="absolute bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 bg-black/50 rounded-full text-gray-400 text-sm">
+            Click anywhere to close
+        </div>
+    </div>
+
+    <!-- Info Modal -->
+    <div id="infoModal"
+        class="hidden fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center opacity-0 transition-opacity duration-300 no-drag">
+        <div
+            class="bg-[#16161c] border border-white/5 rounded-2xl p-6 shadow-2xl transform scale-95 transition-transform duration-300 max-w-sm w-full text-center">
+            <div class="flex justify-center mb-4">
+                <img src="assets/icon3.jpeg" class="w-16 h-16 rounded-xl shadow-lg shadow-violet-500/20">
+            </div>
+            <h2 class="text-xl font-bold text-white mb-1">Vid2Slide</h2>
+            <p class="text-xs text-gray-500 mb-4">Version 1.0.0</p>
+
+            <div class="bg-white/5 rounded-xl p-4 mb-4">
+                <p class="text-gray-300 text-sm font-medium mb-1">Designed & Developed by</p>
+                <p class="text-violet-400 font-bold text-lg">EPR Groupers</p>
+            </div>
+
+            <button id="btnVisit"
+                class="w-full py-2 bg-violet-600 hover:bg-violet-500 text-white rounded-lg font-medium transition-colors mb-4">
+                Visit eprgroupers.com
+            </button>
+
+            <button id="btnCloseInfo" class="text-gray-500 hover:text-white text-sm transition-colors">
+                Close
+            </button>
+        </div>
+    </div>
+
+    <!-- Logic -->
+    <script>
+        const { ipcRenderer, shell } = require('electron');
+        const path = require('path');
+
+        // Elements
+        const els = {
+            topSection: document.getElementById('topSection'),
+            galleryContainer: document.getElementById('galleryContainer'),
+            btnExpand: document.getElementById('btnExpand'),
+            iconExpand: document.getElementById('iconExpand'),
+            iconCollapse: document.getElementById('iconCollapse'),
+
+            lightbox: document.getElementById('lightbox'),
+            lightboxImg: document.getElementById('lightboxImg'),
+            btnCloseLightbox: document.getElementById('btnCloseLightbox'),
+
+            infoModal: document.getElementById('infoModal'),
+            btnInfo: document.getElementById('btnInfo'),
+            btnCloseInfo: document.getElementById('btnCloseInfo'),
+            btnVisit: document.getElementById('btnVisit'),
+
+            dropZone: document.getElementById('dropZone'),
+            fileInput: document.getElementById('fileInput'),
+            dropText: document.getElementById('dropText'),
+            btnExtract: document.getElementById('btnExtract'),
+            btnPdf: document.getElementById('btnPdf'),
+            statusText: document.getElementById('statusText'),
+            progressBar: document.getElementById('progressBar'),
+            percentText: document.getElementById('percentText'),
+            gallery: document.getElementById('gallery'),
+            slideCount: document.getElementById('slideCount'),
+            btnMin: document.getElementById('btnMin'),
+            btnClose: document.getElementById('btnClose')
+        };
+
+        let selectedFile = null;
+        let extractedDir = null;
+        let isExpanded = false;
+
+        // --- EXPAND LOGIC ---
+        els.btnExpand.onclick = () => {
+            isExpanded = !isExpanded;
+
+            if (isExpanded) {
+                // Collapse top section
+                els.topSection.classList.add('max-h-0', 'opacity-0', 'mb-0');
+                els.topSection.classList.remove('max-h-[500px]', 'opacity-100');
+
+                // Change Icon
+                els.iconExpand.classList.add('hidden');
+                els.iconCollapse.classList.remove('hidden');
+                els.btnExpand.title = "Show Controls";
+            } else {
+                // Show top section
+                els.topSection.classList.remove('max-h-0', 'opacity-0', 'mb-0');
+                els.topSection.classList.add('max-h-[500px]', 'opacity-100');
+
+                // Change Icon
+                els.iconExpand.classList.remove('hidden');
+                els.iconCollapse.classList.add('hidden');
+                els.btnExpand.title = "Expand Gallery";
+            }
+        };
+
+        // --- LIGHTBOX LOGIC ---
+        function openLightbox(src) {
+            els.lightboxImg.src = src;
+            els.lightbox.classList.remove('hidden');
+            // Small delay to allow display:block to apply before opacity transition
+            requestAnimationFrame(() => {
+                els.lightbox.classList.remove('opacity-0');
+                els.lightboxImg.classList.remove('scale-95');
+                els.lightboxImg.classList.add('scale-100');
+            });
+        }
+
+        function closeLightbox() {
+            els.lightbox.classList.add('opacity-0');
+            els.lightboxImg.classList.remove('scale-100');
+            els.lightboxImg.classList.add('scale-95');
+            setTimeout(() => {
+                els.lightbox.classList.add('hidden');
+                els.lightboxImg.src = "";
+            }, 300);
+        }
+
+        els.lightbox.onclick = (e) => {
+            if (e.target !== els.lightboxImg) closeLightbox();
+        };
+        els.btnCloseLightbox.onclick = closeLightbox;
+
+        // --- INFO MODAL LOGIC ---
+        els.btnInfo.onclick = () => {
+            els.infoModal.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                els.infoModal.classList.remove('opacity-0');
+                els.infoModal.firstElementChild.classList.remove('scale-95');
+                els.infoModal.firstElementChild.classList.add('scale-100');
+            });
+        };
+
+        function closeInfo() {
+            els.infoModal.classList.add('opacity-0');
+            els.infoModal.firstElementChild.classList.remove('scale-100');
+            els.infoModal.firstElementChild.classList.add('scale-95');
+            setTimeout(() => els.infoModal.classList.add('hidden'), 300);
+        }
+
+        els.btnCloseInfo.onclick = closeInfo;
+        els.infoModal.onclick = (e) => {
+            if (e.target === els.infoModal) closeInfo();
+        };
+
+        els.btnVisit.onclick = () => {
+            shell.openExternal('https://eprgroupers.com');
+        };
+
+
+
+        // --- EXISTING LOGIC ---
+        els.btnMin.onclick = () => ipcRenderer.send('minimize-window');
+        els.btnClose.onclick = () => ipcRenderer.send('close-window');
+
+        els.dropZone.onclick = () => els.fileInput.click();
+        els.dropZone.ondragover = (e) => { e.preventDefault(); els.dropZone.classList.add('dragging'); };
+        els.dropZone.ondragleave = () => els.dropZone.classList.remove('dragging');
+        els.dropZone.ondrop = (e) => {
+            e.preventDefault();
+            els.dropZone.classList.remove('dragging');
+            if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+        };
+        els.fileInput.onchange = (e) => { if (e.target.files[0]) handleFile(e.target.files[0]); };
+
+        function handleFile(file) {
+            if (!file.name.match(/\.(mp4|mkv|avi|mov)$/i)) {
+                setStatus("Invalid file type!", true);
+                return;
+            }
+            selectedFile = file.path;
+            els.dropText.innerText = file.name;
+            setStatus("Ready to extract.");
+            els.btnExtract.disabled = false;
+            els.btnExtract.classList.remove('opacity-50', 'cursor-not-allowed');
+            els.btnPdf.classList.add('hidden');
+        }
+
+        els.btnExtract.onclick = () => {
+            if (!selectedFile) return;
+            els.gallery.innerHTML = '';
+            els.progressBar.style.width = '0%';
+            els.btnExtract.disabled = true;
+            els.btnExtract.classList.add('opacity-50', 'cursor-not-allowed');
+            els.btnPdf.classList.add('hidden');
+
+            // Auto-collapse if desired, or keep open
+            // if (!isExpanded) els.btnExpand.click(); 
+
+            ipcRenderer.send('start-extraction', selectedFile);
+        };
+
+        els.btnPdf.onclick = async () => {
+            if (!extractedDir) return;
+            const defaultName = path.parse(selectedFile).name + "_Slides";
+            const savePath = await ipcRenderer.invoke('show-save-pdf-dialog', defaultName);
+            if (savePath) {
+                els.btnPdf.disabled = true;
+                els.btnPdf.innerHTML = "Generating...";
+                ipcRenderer.send('create-pdf', { sourceDir: extractedDir, outputPdf: savePath });
+            }
+        };
+
+        ipcRenderer.on('python-update', (event, msg) => {
+            if (msg.type === 'status') {
+                setStatus(msg.data);
+            } else if (msg.type === 'progress') {
+                els.progressBar.style.width = msg.data + '%';
+                els.percentText.innerText = msg.data + '%';
+            } else if (msg.type === 'slide_found') {
+                addSlide(msg.data);
+            } else if (msg.type === 'finished') {
+                setStatus("Extraction Complete!");
+                els.progressBar.style.width = '100%';
+                els.percentText.innerText = '100%';
+                els.btnExtract.innerText = "Start Again";
+                els.btnExtract.disabled = false;
+                els.btnExtract.classList.remove('opacity-50', 'cursor-not-allowed');
+                if (msg.data.length > 0) {
+                    extractedDir = path.dirname(msg.data[0]);
+                    els.btnPdf.classList.remove('hidden');
+                }
+            } else if (msg.type === 'pdf_success') {
+                setStatus(`PDF Saved: ${path.basename(msg.data)}`);
+                els.btnPdf.innerHTML = "Open Folder";
+                els.btnPdf.disabled = false;
+                els.btnPdf.onclick = () => ipcRenderer.send('open-folder', msg.data);
+            } else if (msg.type === 'pdf_error') {
+                setStatus(`PDF Error: ${msg.data}`, true);
+                els.btnPdf.disabled = false;
+                els.btnPdf.innerText = "Try Again";
+            }
+        });
+
+        ipcRenderer.on('python-error', (event, err) => {
+            setStatus("Internal Error", true);
+            console.error(err);
+            els.btnExtract.disabled = false;
+            els.btnExtract.classList.remove('opacity-50');
+        });
+
+        function setStatus(text, isError = false) {
+            els.statusText.innerText = text;
+            els.statusText.className = isError ? "text-sm font-bold text-red-400" : "text-sm font-medium text-gray-400";
+        }
+
+        function addSlide(imagePath) {
+            const div = document.createElement('div');
+            // Added 'cursor-zoom-in' class
+            div.className = "aspect-video bg-gray-800 rounded-lg overflow-hidden relative group border border-gray-700/50 cursor-zoom-in transition-transform hover:scale-[1.02]";
+            div.innerHTML = `
+                <img src="${imagePath}" class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                    <svg class="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"></path></svg>
+                </div>
+            `;
+
+            // Attach click listener for lightbox
+            div.onclick = () => openLightbox(imagePath);
+
+            els.gallery.appendChild(div);
+            els.slideCount.innerText = els.gallery.children.length;
+            // Only auto-scroll if not expanded (prevents annoying jumps while viewing)
+            if (!isExpanded) els.gallery.scrollTop = els.gallery.scrollHeight;
+        }
+    </script>
+</body>
+
+</html>
